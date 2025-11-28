@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Reusable UI Component Library - Example</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    /* basic page layout */
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin: 20px; background:#f6f7fb; color:#222; }
+    header { display:flex; gap:10px; align-items:center; margin-bottom:16px; }
+    nav button { padding:8px 12px; border-radius:8px; border:1px solid #ccc; background:white; cursor:pointer; }
+    .pages > section { display:none; padding:8px 0; }
+    .pages > section.active { display:block; }
+
+    /* simple helper classes */
+    .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    .spacer { height:12px; }
+
+    /* tiny container to show cards in grid */
+    .cards { display:flex; gap:12px; flex-wrap:wrap; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h2>Question 19 — Reusable UI Component Library</h2>
+    <nav style="margin-left:auto;">
+      <button id="showHome">Home</button>
+      <button id="showProfile">Profile</button>
+    </nav>
+  </header>
+
+  <!-- Demo pages -->
+  <main class="pages">
+    <section id="home" class="active">
+      <h3>Home — Primary style</h3>
+      <p>Using components with a primary (blue) theme.</p>
+
+      <div class="row">
+        <!-- Button with attributes -->
+        <ui-button label="Sign Up" color="#0b76ff" text-color="#fff" size="large"></ui-button>
+
+        <!-- Input -->
+        <ui-input label="Email" placeholder="you@example.com" width="300"></ui-input>
+
+        <!-- Card -->
+        <ui-card title="Welcome!" accent="#0b76ff" width="300">
+          <p>This card uses the primary accent color and contains some sample content.</p>
+          <div style="margin-top:8px;">
+            <ui-button label="Get Started" color="#0b76ff" text-color="#fff"></ui-button>
+          </div>
+        </ui-card>
+      </div>
+    </section>
+
+    <section id="profile">
+      <h3>Profile — Warm theme</h3>
+      <p>Same components reused with different text, colors, and sizes.</p>
+
+      <div class="row">
+        <ui-button label="Edit Profile" color="#ff8a3d" text-color="#fff" size="medium"></ui-button>
+
+        <ui-input label="Display Name" placeholder="Your name" width="250"></ui-input>
+
+        <ui-card title="Account" accent="#ff8a3d" width="320">
+          <p>Profile card demonstrates different accent color and button style.</p>
+          <div style="margin-top:8px;">
+            <ui-button label="Save" color="#ff8a3d" text-color="#fff"></ui-button>
+            <ui-button label="Cancel" color="#eee" text-color="#333" size="small"></ui-button>
+          </div>
+        </ui-card>
+      </div>
+
+      <div class="spacer"></div>
+
+      <h4>Compact examples</h4>
+      <div class="cards">
+        <ui-card title="Mini" accent="#8e6fff" width="200">
+          <p>Small card.</p>
+          <ui-button label="Open" color="#8e6fff" text-color="#fff" size="small"></ui-button>
+        </ui-card>
+
+        <ui-card title="Info" accent="#3dd3a1" width="200">
+          <p>Another card with different accent.</p>
+          <ui-button label="Details" color="#3dd3a1" text-color="#fff" size="small"></ui-button>
+        </ui-card>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* ---------------------------
+       ui-button: attributes supported
+         - label (text shown)
+         - color (background color)
+         - text-color (foreground color)
+         - size: small | medium | large
+    ------------------------------ */
+    class UIButton extends HTMLElement {
+      static get observedAttributes() { return ['label','color','text-color','size']; }
+      constructor(){
+        super();
+        this.attachShadow({mode:'open'});
+        this._button = document.createElement('button');
+        this._buttonPart = document.createElement('span');
+        this._button.appendChild(this._buttonPart);
+        const style = document.createElement('style');
+        style.textContent = `
+          button {
+            border: none;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 1px 0 rgba(0,0,0,0.04);
+            transition: transform .06s ease, box-shadow .06s;
+            background: var(--bg, #e0e0e0);
+            color: var(--fg, #111);
+          }
+          button:hover { transform: translateY(-1px); }
+          button.small { padding:6px 10px; font-size:0.85rem; border-radius:6px; }
+          button.medium { padding:8px 12px; font-size:0.95rem; }
+          button.large { padding:12px 18px; font-size:1.05rem; }
+        `;
+        this.shadowRoot.append(style, this._button);
+        // forward native click
+        this._button.addEventListener('click', e => this.dispatchEvent(new MouseEvent('click', e)));
+      }
+      connectedCallback(){ this._render(); }
+      attributeChangedCallback(){ this._render(); }
+      _render(){
+        const label = this.getAttribute('label') || 'Button';
+        const color = this.getAttribute('color') || '';
+        const fg = this.getAttribute('text-color') || '';
+        const size = this.getAttribute('size') || 'medium';
+        this._buttonPart.textContent = label;
+        this._button.className = size;
+        if(color) this._button.style.setProperty('--bg', color);
+        if(fg) this._button.style.setProperty('--fg', fg);
+      }
+    }
+    customElements.define('ui-button', UIButton);
+
+    /* ---------------------------
+       ui-input: attributes supported
+         - label (text label)
+         - placeholder
+         - width (px)
+    ------------------------------ */
+    class UIInput extends HTMLElement {
+      static get observedAttributes(){ return ['label','placeholder','width']; }
+      constructor(){
+        super();
+        this.attachShadow({mode:'open'});
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = `
+          <label id="lbl"></label>
+          <div class="control">
+            <input />
+          </div>
+        `;
+        const style = document.createElement('style');
+        style.textContent = `
+          :host { display:inline-block; }
+          label { display:block; font-size:0.9rem; margin-bottom:6px; color:#444; }
+          .control input {
+            padding:8px 10px;
+            border-radius:8px;
+            border:1px solid #cfcfcf;
+            font-size:1rem;
+            outline:none;
+            min-width:160px;
+          }
+          .control input:focus { box-shadow:0 0 0 3px rgba(11,118,255,0.08); border-color:#0b76ff; }
+        `;
+        this.shadowRoot.append(style, wrapper);
+        this._labelEl = this.shadowRoot.querySelector('#lbl');
+        this._input = this.shadowRoot.querySelector('input');
+      }
+      connectedCallback(){ this._render(); }
+      attributeChangedCallback(){ this._render(); }
+      _render(){
+        this._labelEl.textContent = this.getAttribute('label') || '';
+        this._input.placeholder = this.getAttribute('placeholder') || '';
+        const w = this.getAttribute('width');
+        if(w) this._input.style.width = (isNaN(w) ? w : `${w}px`);
+      }
+      // allow reading value
+      get value(){ return this._input.value; }
+      set value(v){ this._input.value = v; }
+    }
+    customElements.define('ui-input', UIInput);
+
+    /* ---------------------------
+       ui-card: attributes supported
+         - title
+         - accent (color for title/edge)
+         - width (px)
+       content placed inside slot
+    ------------------------------ */
+    class UICard extends HTMLElement {
+      static get observedAttributes(){ return ['title','accent','width']; }
+      constructor(){
+        super();
+        this.attachShadow({mode:'open'});
+        const wrapper = document.createElement('div');
+        wrapper.className = 'card';
+        wrapper.innerHTML = `
+          <div class="accent"></div>
+          <div class="content">
+            <div class="title" id="title"></div>
+            <div class="slot"><slot></slot></div>
+          </div>
+        `;
+        const style = document.createElement('style');
+        style.textContent = `
+          .card {
+            display:flex;
+            gap:12px;
+            align-items:flex-start;
+            background:white;
+            border-radius:12px;
+            padding:12px;
+            box-shadow: 0 6px 18px rgba(13,20,32,0.06);
+            min-height:64px;
+          }
+          .accent {
+            width:6px; border-radius:6px; background:var(--accent,#0b76ff); flex:0 0 6px;
+          }
+          .content { flex:1; }
+          .title { font-weight:700; margin-bottom:6px; color:var(--accent,#0b76ff); }
+          .slot p { margin:0; color:#444; font-size:0.95rem; }
+        `;
+        this.shadowRoot.append(style, wrapper);
+        this._titleEl = this.shadowRoot.getElementById('title');
+        this._cardEl = wrapper;
+      }
+      connectedCallback(){ this._render(); }
+      attributeChangedCallback(){ this._render(); }
+      _render(){
+        const title = this.getAttribute('title') || '';
+        const accent = this.getAttribute('accent') || '#0b76ff';
+        const w = this.getAttribute('width');
+        this._titleEl.textContent = title;
+        this._cardEl.style.setProperty('--accent', accent);
+        if(w) this._cardEl.style.width = (isNaN(w) ? w : `${w}px`);
+      }
+    }
+    customElements.define('ui-card', UICard);
+
+    /* ---------------------------
+       Simple page switching for demo only
+    ------------------------------ */
+    document.getElementById('showHome').addEventListener('click', () => {
+      document.getElementById('home').classList.add('active');
+      document.getElementById('profile').classList.remove('active');
+    });
+    document.getElementById('showProfile').addEventListener('click', () => {
+      document.getElementById('profile').classList.add('active');
+      document.getElementById('home').classList.remove('active');
+    });
+
+    /* Optional: Wire a click on a ui-button to show a quick alert (demo)
+       Demonstrates that custom elements behave like normal DOM elements.
+    */
+    document.addEventListener('click', (e) => {
+      // if user clicked a ui-button element (or its shadow), find the nearest host
+      const btnHost = e.target.getRootNode && e.target.getRootNode().host;
+      if(btnHost && btnHost.tagName === 'UI-BUTTON') {
+        // For demo show label
+        const label = btnHost.getAttribute('label') || 'button';
+        console.log('Clicked', label);
+      }
+    });
+
+  </script>
+</body>
+</html>
